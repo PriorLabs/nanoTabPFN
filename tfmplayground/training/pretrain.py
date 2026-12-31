@@ -23,6 +23,7 @@ from tfmplayground.training.callbacks import (
 from tfmplayground.utils import (
     Experiment,
     get_default_device,
+    has_constant_targets,
     make_bucket_borders,
     make_regression_decoder,
     set_randomness_seed,
@@ -129,7 +130,7 @@ def pretrainTFM(
     """
     pretrains model on prior and gives it back trained
 
-    batches with non-finite values are retried
+    batches with non-finite values or constant regression targets are retried
 
     Parameters
     ----------
@@ -203,6 +204,8 @@ def pretrainTFM(
                     continue
 
                 if regression_task:
+                    if has_constant_targets(y_train, y_test):
+                        continue
                     y_mean = y_train.mean(dim=1, keepdim=True)
                     y_std = y_train.std(dim=1, keepdim=True) + 1e-8
                     y_train = (y_train - y_mean) / y_std

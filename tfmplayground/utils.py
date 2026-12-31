@@ -37,6 +37,18 @@ def get_default_device():
     return device
 
 
+def has_constant_targets(y_train: torch.Tensor, y_test: torch.Tensor) -> bool:
+    """
+    tells whether train targets of any table are constant, or almost constant compared to all targets of that table
+
+    standardizing by such train targets divides by almost zero
+    """
+    y = torch.cat([y_train, y_test], dim=1)
+    train_range = y_train.amax(dim=1) - y_train.amin(dim=1)
+    full_range = y.amax(dim=1) - y.amin(dim=1)
+    return bool((train_range <= 1e-3 * full_range).any())
+
+
 def compute_bucket_borders(num_buckets: int, ys: torch.Tensor) -> torch.Tensor:
     """
     decides equal mass bucket borders from ys
@@ -78,7 +90,7 @@ def make_bucket_borders(
     min_targets: int,
 ) -> torch.Tensor:
     """
-    finds bucket borders from targets that prior gives
+    finds bucket borders from targets that prior gives, without batches that training skips for constant targets
     """
     normalized_targets = []
     collected = 0
@@ -92,6 +104,8 @@ def make_bucket_borders(
         normalized = ((y - y_mean) / y_std).ravel()
         if normalized.numel() == 0:
             raise ValueError("prior gave no targets")
+        if has_constant_targets(y_train, y_test):
+            continue
         normalized_targets.append(normalized)
         collected += normalized.numel()
 
