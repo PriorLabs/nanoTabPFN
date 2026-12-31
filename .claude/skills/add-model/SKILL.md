@@ -222,6 +222,9 @@ problem:
 - A checkpoint round trip: `Experiment(<Problem>ExperimentConfig(experiments_dir=str(tmp_path)))`,
   `save_checkpoint(path, model)`, `load_model(path)`, then the reloaded model gives the same eval output.
 
+Also add the model to `CASES` in `tests/test_bf16.py`, once per supported problem, with a tiny config. The test trains it
+with `bf16` on and off and compares the losses.
+
 If the model's prediction for a test row changes with the other test rows (Step 1) and the user wants to keep it that
 way, do not write a test for that property; mention it in the report.
 

@@ -37,6 +37,13 @@ def get_default_device():
     return device
 
 
+def supports_bf16(device: str | torch.device) -> bool:
+    """
+    tells whether device computes in bf16 natively, since emulating it is much slower than full precision
+    """
+    return torch.device(device).type == "cuda" and torch.cuda.is_bf16_supported(including_emulation=False)
+
+
 def has_constant_targets(y_train: torch.Tensor, y_test: torch.Tensor) -> bool:
     """
     tells whether train targets of any table are constant, or almost constant compared to all targets of that table

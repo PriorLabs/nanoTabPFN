@@ -27,6 +27,7 @@ from tfmplayground.utils import (
     make_bucket_borders,
     make_regression_decoder,
     set_randomness_seed,
+    supports_bf16,
 )
 
 
@@ -169,6 +170,9 @@ def pretrainTFM(
         raise ValueError("eval_every must be at least 1")
     if training.accumulation_steps < 1:
         raise ValueError("accumulation_steps must be at least 1")
+    bf16 = training.bf16 and supports_bf16(device)
+    if training.bf16 and not bf16:
+        experiment.log(f"{device} has no native bf16, training in full precision", console=True)
     model.to(device)
     optimizer = schedulefree.AdamWScheduleFree(model.parameters(), lr=training.lr, weight_decay=0.0)
     classification_task = problem == "classification"
@@ -213,7 +217,9 @@ def pretrainTFM(
                     if not torch.isfinite(y_train).all() or not torch.isfinite(y_test).all():
                         continue
 
-                output = model(x_train, y_train, x_test)
+                with torch.autocast(torch.device(device).type, dtype=torch.bfloat16, enabled=bf16):
+                    output = model(x_train, y_train, x_test)
+                output = output.float()  # loss needs full precision, bucket borders would be rounded in bf16
                 if not torch.isfinite(output).all():
                     continue
                 if classification_task:
